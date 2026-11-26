@@ -179,7 +179,7 @@ function along(from, to, r, fn) {
 const pressured = (e, r) => (e.pointerType === "pen" && e.pressure > 0 ? r * (0.25 + 0.75 * e.pressure) : r);
 
 // The photo as it is now (with its earlier touch-ups) over a part of it: a canvas w x h of the photo's (x, y, w, h)
-function photoNow(layer, pic, x, y, w, h) {
+export function photoNow(layer, pic, x, y, w, h) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   const ctx = c.getContext("2d", { willReadFrequently: true });
@@ -430,7 +430,7 @@ const BIG = 0.1;     // (a stroke more than this part of the photo across goes t
 // The AI fill (js/lama-worker.js): downloaded the first time, its progress on the Remove button
 let aiWorker = null, aiAsked = 0;
 const aiWaiting = new Map();
-function aiFill(rgba, mask) {
+export function aiFill(rgba, mask) {
   if (!aiWorker) {
     aiWorker = new Worker(new URL("../lama-worker.js", import.meta.url), { type: "module" });
     aiWorker.onmessage = (e) => {

@@ -138,6 +138,13 @@ zip export). Styles: `styles.css`. Run with any static server from this folder, 
   - **Duplicate** (Tom, 2026-11-26): ⌘D and the Duplicate button copy what's picked on the canvas (a photo, caption,
     shape or GIF: `duplicatePicked` in actions.js), else the picked slides (a click on a slide in the strip drops the canvas pick, so ⌘D there copies the whole slide). **Option-drag** (as a clip in a DAW) drags a
     copy away and leaves the original (stage.js `down`: a quiet copy, one step with the drag; Option-click alone, none).
+  - **Expand** (Tom, 2026-11-26: the free one for now, a better paid one later): Tools → "Expand to fill the slide", under
+    Remove background (`expandRow` in panel.js, `js/expand.js`). The part of the slide the photo leaves empty (after Fit,
+    zooming out or turning) is filled by the Remove brush's AI fill (LaMa, in the browser, no cost) at 512 × 512 and
+    scaled up, the photo laid back over it exactly with its new seams blended. The result is a new photo in the media
+    store (`expandedFrom`), placed so nothing moves; touch-ups and perspective baked in, masks and the cut-out carried
+    across (painted ones padded, Gradient / Round moved). Good for walls, sky, floors; busy edges or cut-off people come
+    out soft. Greyed when the photo already covers the slide, and in a grid.
   - **Auto-crop to the subject** (Tom, 2026-11-26): Crop → Fit | Fill | Subject (`js/autocrop.js`). The Remove background
     model finds the subject; the photo is zoomed so it's 4/5 of the frame's height (at most 9/10 of its width), centred,
     never past Fill. Several slides picked in the strip: each one's own photo. About 1 s a photo on the graphics card.

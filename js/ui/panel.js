@@ -24,6 +24,7 @@ import { moveLayer, placeLayer, removeLayer, duplicateLayer } from '../actions.j
 import { showMenu } from './menu.js';
 import { toast } from './toast.js';
 import { cropToSubject } from '../autocrop.js';
+import { expandPhoto, canExpand, expandStatus } from '../expand.js';
 import { loadBrand, brandNow, brandArtist, brandLogos, addLogo, removeLogo } from '../brand.js';
 import { useFont } from '../fonts.js';
 import { dbGet } from '../store.js';
@@ -296,6 +297,9 @@ function buildToolsBox() {
   box.append(icons);
   // Remove background (js/cutout.js), under the tools (Tom, 2026-11-26): the picked photo's cut-out, on / off
   box.append(cutoutRow(picked));
+  // Expand (Tom, 2026-11-26, under Remove background): the empty part of the slide filled from the photo's edges
+  // (js/expand.js: free, in this browser)
+  box.append(expandRow(slide, picked));
   // (the Effect brush: what it paints, Add / Erase and its size; the effect's own settings are in Effects on the right)
   if (fxInHand()) box.append(...effectBrushControls(pickedMask(), true, false));
   else if (state.tool && state.tool !== "mask") { // (the Mask brush's settings are with the picked mask, in Edit)
@@ -312,6 +316,25 @@ function buildToolsBox() {
   const touched = picked.retouch && (picked.retouch.patchId || (picked.retouch.tiles || []).length);
   if (touched) box.append(el("div", { className: "tool-row" }, button("Clear touch-ups", () => clearTouchUps(picked), "btn small cut-btn")));
   if (!isVideo(slide) || picked !== slide) box.append(masksList(picked));
+}
+
+function expandRow(slide, layer) {
+  const pic = getPicture(layer.mediaId);
+  const f = layerFrame(slide, layer, slide.span * aspectOf(activeSet(state.project).ratio), 1);
+  const ok = !!f && !isGrid(slide) && !!pic && pic.kind !== "video" && canExpand(layer, f.w, f.h);
+  const label = expandStatus.busy ? (brushStatus.progress != null ? `Downloading the AI fill ${Math.round(brushStatus.progress * 100)}%` : "Expanding…") : "Expand to fill the slide";
+  const b = button(label, async () => {
+    expandStatus.busy = true; changed("view");
+    try {
+      if (await expandPhoto(layer, f.w, f.h)) { changed("project"); commit(); }
+    } catch (err) {
+      console.error("Expand:", err);
+      toast("The photo couldn't be expanded on this computer");
+    } finally { expandStatus.busy = false; brushStatus.progress = null; changed("view"); }
+  }, "btn small cut-btn" + (expandStatus.busy ? " busy" : ""));
+  b.disabled = expandStatus.busy || !ok;
+  b.title = ok ? "Fill the empty part of the slide by carrying the photo on past its edges" : "The photo already covers the slide: Fit, zoom out or turn it first";
+  return el("div", { className: "cut-row" }, b);
 }
 
 function cutoutRow(layer) {
