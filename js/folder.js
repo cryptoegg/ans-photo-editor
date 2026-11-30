@@ -16,7 +16,8 @@ import { dbGet, dbPut, dbAll } from './store.js';
 const KEY = "place";      // (IndexedDB meta: the main folder's handle)
 const BACKUPS_KEPT = 5;
 
-export const foldersPossible = () => typeof window.showDirectoryPicker === "function" && !/\b(Electron|Claude)\//.test(navigator.userAgent);
+// (tests: window.__foldersStandIn = true, with the browser's private storage put in as the main folder)
+export const foldersPossible = () => !!window.__foldersStandIn || (typeof window.showDirectoryPicker === "function" && !/\b(Electron|Claude)\//.test(navigator.userAgent));
 export const safeName = (name) => (String(name || "Untitled").replace(/[\\/:*?"<>|]+/g, " ").trim() || "Untitled").slice(0, 80);
 
 export const mainFolder = () => dbGet("meta", KEY).catch(() => null);
@@ -103,4 +104,59 @@ export async function openFromFolder() {
     } catch (err) { console.error(`A photo is missing from the project folder: ${m.file}`, err); }
   }
   return record.project;
+}
+
+// ---- Working with the folder while you edit (Tom, 2026-11-30)
+
+// The main folder, only if it's already allowed this visit (never asks: the browser's question needs a click)
+export async function grantedFolder() {
+  if (!foldersPossible()) return null;
+  const place = await mainFolder();
+  if (!place) return null;
+  try { return (!place.queryPermission || (await place.queryPermission({ mode: "readwrite" })) === "granted") ? place : null; } catch (err) { return null; }
+}
+
+// "Main / Name Project": where this project is saved, or null (no main folder)
+export async function savedIn(project) {
+  const place = foldersPossible() ? await mainFolder() : null;
+  return place ? `${place.name} / ${safeName(project.name)} Project` : null;
+}
+
+// Photos and videos added to the project are copied into its Images/ folder straight away (the originals untouched)
+export async function copyIntoImages(project, ids) {
+  const place = await grantedFolder();
+  if (!place || !ids.length) return;
+  try {
+    const images = await (await projectDir(place, project)).getDirectoryHandle("Images", { create: true });
+    for (const id of ids) {
+      const m = await dbGet("media", id).catch(() => null);
+      if (m && m.blob && !(await exists(images, imageName(m)))) await writeFile(images, imageName(m), m.blob);
+    }
+  } catch (err) { console.warn("Couldn't copy into Images/:", err); }
+}
+
+// Pictures and videos people put into the project's Images/ folder themselves: the ones not seen before, as Files
+// (the app's own copies, named "<media id>-…", are left alone). `seen(files)` marks them once they're in.
+const OURS = /^m-[a-z0-9]+-[a-z0-9]+-/;
+const MEDIA = /\.(jpe?g|png|webp|gif|avif|heic|heif|bmp|mp4|mov|m4v|webm)$/i;
+const fileKey = (f) => `${f.name}|${f.size}|${f.lastModified}`;
+export async function newInImages(project) {
+  const place = await grantedFolder();
+  if (!place) return [];
+  let images;
+  try { images = await (await place.getDirectoryHandle(`${safeName(project.name)} Project`)).getDirectoryHandle("Images"); } catch (err) { return []; }
+  const seen = new Set((await dbGet("meta", `folder-seen:${project.id}`).catch(() => null)) || []);
+  const found = [];
+  for await (const [name, handle] of images.entries()) {
+    if (handle.kind !== "file" || OURS.test(name) || name.startsWith(".") || !MEDIA.test(name)) continue;
+    const file = await handle.getFile();
+    if (!seen.has(fileKey(file))) found.push(file);
+  }
+  return found.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+export async function markSeen(project, files) {
+  const key = `folder-seen:${project.id}`;
+  const seen = new Set((await dbGet("meta", key).catch(() => null)) || []);
+  files.forEach((f) => seen.add(fileKey(f)));
+  await dbPut("meta", [...seen], key);
 }

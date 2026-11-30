@@ -16,7 +16,7 @@ import { newProject, slides as slideList, firstSlideOf, allLists, slideCount } f
 import { saveProject, loadProject } from './store.js';
 import { loadPicture, warmHeicReader } from './media.js';
 import { FONTS } from './render.js';
-import { addFiles, duplicateSelected, removeSelected, resetSelected, makePanorama, setSpan, panoMost, copyLook, pasteLook, setStage, setRatio, addLayerFiles, duplicateLayer, duplicatePicked } from './actions.js';
+import { addFiles, duplicateSelected, removeSelected, resetSelected, makePanorama, setSpan, panoMost, copyLook, pasteLook, setStage, setRatio, addLayerFiles, duplicateLayer, duplicatePicked, pickUpFromFolder } from './actions.js';
 import { loadMyFilters } from './filters.js';
 import { initInstall } from './install.js';
 import { STAGES, SHAPES, PLATFORMS, fitFor } from './project.js';
@@ -37,7 +37,7 @@ import { initPanel, flickFilter } from './ui/panel.js';
 import { initDropper } from './ui/dropper.js';
 import { initMediaColumn } from './ui/mediaColumn.js';
 import { initPhone, go as phoneGo, showPhone } from './ui/phone.js';
-import { openExport, openFileMenu, openSettings, saveNow, saveAs } from './ui/dialogs.js';
+import { openExport, openFileMenu, openSettings, saveNow, saveAs, firstOpen } from './ui/dialogs.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -72,7 +72,12 @@ async function start() {
     if (p) { openProject(p); opened = true; await Promise.all(allLists(state.project).flat().flatMap((i) => [i.mediaId, ...((i.layers || []).map((l) => l.mediaId)), ...maskIdsOf([i, ...(i.layers || [])])]).map((id) => loadPicture(id))); changed("project"); }
   } catch (err) { console.error("Couldn't open that project:", err); }
   if (!opened) openProject(newProject());
+  // (Tom, 2026-11-30) The main folder asked for on the very first open; pictures put into the project's Images/
+  // folder picked up now and whenever the window comes back into focus
+  firstOpen();
+  pickUpFromFolder();
 }
+window.addEventListener("focus", () => pickUpFromFolder());
 
 // ---- Saving: shortly after every finished change, and when the page is hidden
 let saveTimer = null;

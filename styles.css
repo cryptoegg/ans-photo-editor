@@ -1153,3 +1153,15 @@ body.strip-folded .tool-row .strip-fold::before { top: 9px; }
 .brand-logo { position: relative; }
 .brand-logo-x { position: absolute; top: 2px; right: 4px; font-size: 11px; color: var(--muted-strong); visibility: hidden; }
 .brand-logo:hover .brand-logo-x { visibility: visible; }
+
+/* "Saved in" (Tom, 2026-11-30): the main folder / the project's folder, how to find it in a fold */
+.saved-in { display: flex; align-items: center; gap: 8px; padding: 0 8px 8px; font-size: var(--t-label, 11px); }
+.saved-in .note { flex: 1; }
+.saved-in .find-it { flex: 1; min-width: 0; }
+.saved-in .find-it summary { cursor: pointer; color: var(--muted, inherit); list-style: none; overflow-wrap: anywhere; }
+.saved-in .find-it summary::-webkit-details-marker { display: none; }
+.saved-in .find-it summary::after { content: " +"; }
+.saved-in .find-it[open] summary::after { content: " –"; }
+.saved-in .find-it strong { color: var(--text); font-weight: 600; }
+.saved-in .find-it p { margin: 4px 0 0; }
+.settings .saved-in { padding: 6px 0 0; }

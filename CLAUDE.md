@@ -273,7 +273,17 @@ zip export). Styles: `styles.css`. Run with any static server from this folder, 
   tab. Tests: `window.__postCalendar` (a stand-in calendar's URL). Opens on a blank project; `?open=<projectId>` (the
   Account page's link, anewsong.club/account/) reopens that one, then drops the param, Delete / Backspace removes the selected slides,
   `dialogs.js` (Export, Projects). Home (top left) goes back to Identity's home page, /identity/.
-- **Main folder & saving**: `js/folder.js` (Chrome / Edge): a main folder chosen once (Settings
+- **Main folder & saving**: `js/folder.js` (Chrome / Edge): a main folder chosen on the very first open (Tom, 2026-11-30:
+  `firstOpen` in dialogs.js, "Choose the main folder for your projects and files", Not now leaves it to the first Save /
+  Export or Settings; asked once, localStorage `ans_photo_folder_asked`; other browsers are told once that projects stay
+  in the browser and exports go to Downloads as a zip). Browsers give only a folder's name, so File ▾ and Settings show
+  "Saved in: <main> / <name> Project" (`savedInRow`), its fold saying to search that name in Finder / File Explorer.
+  Added photos and videos are copied into `<name> Project/Images/` straight away (`copyIntoImages`, when the folder is
+  already allowed this visit), and pictures or videos people put into Images/ themselves are added as slides at the end
+  when the window regains focus or the project opens (`pickUpFromFolder` in actions.js, `newInImages`; the app's own
+  copies, "<media id>-…", are skipped; meta `folder-seen:<project>` so none comes in twice). Tests: `window.__foldersStandIn`
+  with the browser's private storage (`navigator.storage.getDirectory()`) put in as meta "place".
+  Earlier: chosen once (Settings
   or the first Save / Export); Save (⌘S) writes `<name> Project/<name>.ans` + Images/ + Backup/
   (last 5); Save as… (⇧⌘S) copies the project under a new name; Open project folder… reads a
   .ans and its Images/. Projects are also always auto-saved in this browser. Settings (File ▾ → Settings…, ⌘,) =

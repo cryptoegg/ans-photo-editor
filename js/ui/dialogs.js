@@ -1,6 +1,6 @@
 // The Export window and the File menu
 import { state, openProject, changed, commit } from '../state.js';
-import { saveToFolder, openFromFolder, mainFolder, chooseMainFolder, safeName } from '../folder.js';
+import { saveToFolder, openFromFolder, mainFolder, chooseMainFolder, safeName, savedIn } from '../folder.js';
 import { installApp, isInstalled } from '../install.js';
 import { newProject, slideCount, newId } from '../project.js';
 import { listProjects, loadProject, deleteProject, saveProject } from '../store.js';
@@ -79,7 +79,7 @@ export async function openExport() {
 // ---- Asking (the app's own window: the browser's confirm / prompt boxes are blocked in some
 // places, e.g. the Claude app's pane, where they answer No without showing)
 
-// ask(text, { ok, cancel, input, danger }) → resolves to true / false, or the text typed (null: cancelled)
+// ask(text, { ok, cancel, input, danger }) → resolves to true / false, or the text typed (null: cancelled); cancel null: just OK
 export function ask(text, { ok = "OK", cancel = "Cancel", input = null, danger = false } = {}) {
   return new Promise((resolve) => {
     const back = document.getElementById("ask-dialog");
@@ -91,7 +91,7 @@ export function ask(text, { ok = "OK", cancel = "Cancel", input = null, danger =
     const keys = (e) => { if (e.key === "Escape") { e.stopPropagation(); no(); } if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); yes(); } };
     box.append(el("p", { textContent: text }));
     if (field) box.append(field);
-    box.append(el("div", { className: "actions" }, el("button", { className: "btn ghost", textContent: cancel, onclick: no }), el("button", { className: "btn " + (danger ? "danger" : "primary"), textContent: ok, onclick: yes })));
+    box.append(el("div", { className: "actions" }, ...(cancel ? [el("button", { className: "btn ghost", textContent: cancel, onclick: no })] : []), el("button", { className: "btn " + (danger ? "danger" : "primary"), textContent: ok, onclick: yes })));
     back.innerHTML = "";
     back.append(box);
     back.hidden = false;
@@ -154,6 +154,7 @@ export async function openFileMenu(anchor) {
   name.addEventListener("keydown", (e) => { if (e.key === "Enter") name.blur(); });
   name.addEventListener("change", () => { state.project.name = name.value.trim() || "Untitled"; changed("project"); commit(); });
   menu.append(el("label", { className: "menu-name" }, el("span", { className: "note", textContent: "This project's name" }), name));
+  menu.append(await savedInRow());
   menu.append(el("div", { className: "menu-sep" }));
   const item = (label, keys, run) => el("div", { className: "menu-item", onclick: () => { close(); run(); } }, el("span", { textContent: label }), el("span", { className: "meta", textContent: keys }));
   menu.append(item("＋ New project", "", async () => { await saveProject(state.project); openProject(newProject()); }));
@@ -221,13 +222,13 @@ export async function openSettings() {
       folderRow.append(el("strong", { textContent: place ? `📁 ${place.name}` : "Not chosen yet" }), el("span", { className: "spacer" }),
         el("button", { className: "btn small", textContent: place ? "Change…" : "Choose…", onclick: async () => { if (await chooseMainFolder()) draw(); } }));
     }
-    box.append(section("Main folder", el("p", { className: "note", textContent: "Where your projects, their photos, backups and exports are saved on your computer." }), folderRow));
+    box.append(section("Main folder", el("p", { className: "note", textContent: "Where your projects, their photos, backups and exports are saved on your computer." }), folderRow, ...(folders ? [await savedInRow()] : [])));
 
     const name = safeName(state.project.name);
     box.append(section("What's saved where",
       el("ul", { className: "where" },
         el("li", {}, el("strong", { textContent: "In this browser: " }), "every project, saved by itself a moment after each change. File ▾ lists them."),
-        el("li", {}, el("strong", { textContent: "In your main folder, when you Save (⌘S): " }), `${name} Project/${name}.ans (the project), Images/ (its photos) and Backup/ (the last 5 saves).`),
+        el("li", {}, el("strong", { textContent: "In your main folder: " }), `${name} Project/Images/ (its photos, copied in as you add them; pictures you put there yourself are added to the set), and when you Save (⌘S) ${name}.ans (the project) and Backup/ (the last 5 saves).`),
         el("li", {}, el("strong", { textContent: "When you Export: " }), `${name} Project/Exports (01.jpg, 02.jpg…).`))));
 
     box.append(section("App", el("div", { className: "row" },
@@ -240,4 +241,35 @@ export async function openSettings() {
     box.append(section("Keys", el("div", { className: "keys" }, ...keys.flatMap(([k, what]) => [el("kbd", { textContent: k }), el("span", { textContent: what })]))));
   };
   draw();
+}
+
+// ---- The very first open (Tom, 2026-11-30): the main folder chosen now, not on the first Save or Export.
+// Chrome / Edge only; other browsers are told plainly where things go.
+const ASKED = "ans_photo_folder_asked";
+export async function firstOpen() {
+  try { if (localStorage.getItem(ASKED)) return; localStorage.setItem(ASKED, "1"); } catch (err) { return; }
+  if (!foldersPossible()) {
+    await ask("Your projects are kept in this browser, and exports go to your Downloads as a zip. (In Chrome or Edge you can choose a folder on your computer.)", { ok: "OK", cancel: null });
+    return;
+  }
+  if (await mainFolder()) return;
+  if (await ask("Choose the main folder for your projects and files. Each project gets its own folder in it, with its photos, backups and exports.", { ok: "Choose folder", cancel: "Not now" })) {
+    if (await chooseMainFolder()) changed("view");
+  }
+}
+
+// "Saved in" (Tom, 2026-11-30: browsers only give a folder's name, not where it is): the main folder / the project's
+// folder, and in a fold how to find it
+export async function savedInRow() {
+  const where = await savedIn(state.project);
+  const row = el("div", { className: "saved-in" });
+  if (!foldersPossible()) { row.append(el("span", { className: "note", textContent: "Saved in this browser · exports go to Downloads as a zip" })); return row; }
+  if (!where) {
+    row.append(el("span", { className: "note", textContent: "Saved in this browser only" }), el("button", { className: "btn small", textContent: "Choose folder", onclick: async (e) => { e.stopPropagation(); if (await chooseMainFolder()) { changed("view"); row.replaceWith(await savedInRow()); } } }));
+    return row;
+  }
+  const fold = el("details", { className: "find-it" }, el("summary", { textContent: "Saved in: " }, el("strong", { textContent: where })),
+    el("p", { className: "note", textContent: `Search "${safeName(state.project.name)} Project" in Finder (Mac) or File Explorer (Windows).` }));
+  row.append(fold);
+  return row;
 }

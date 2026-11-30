@@ -3,6 +3,7 @@
 import { state, changed, commit, undo, currentItem, currentLayer, selectedItems, items, setItems, tidySelection } from './state.js';
 import { newItem, slideCount, cropDefaults, lookDefaults, clone, newId, activeSet, aspectOf, SHAPES, STAGES, isVideo, newLayer, layersOf, LAYOUTS, isGrid } from './project.js';
 import { addMediaFile, isMediaFile, getPicture } from './media.js';
+import { copyIntoImages, newInImages, markSeen } from './folder.js';
 import { photoSize, shownBox, fillCrop, fitCrop, cellRects } from './render.js';
 import { toast } from './ui/toast.js';
 
@@ -39,8 +40,38 @@ export async function addFiles(fileList) {
   state.current = added[0].id;
   changed("project");
   commit();
+  copyIntoImages(state.project, added.map((i) => i.mediaId)); // (Tom, 2026-11-30: into the project's Images/ straight away)
   const left = files.length - taking.length;
   if (left > 0) toast(`${left} didn't fit: the set is full at ${MAX()}`);
+}
+
+// Pictures and videos put into the project's Images/ folder by hand (Tom, 2026-11-30): picked up when the window
+// comes back into focus (and on opening), added as slides at the end, no re-import. Those that don't fit wait.
+let picking = false;
+export async function pickUpFromFolder() {
+  if (picking) return;
+  picking = true;
+  try {
+    const project = state.project;
+    const files = await newInImages(project);
+    if (!files.length || project !== state.project) return;
+    const free = room();
+    if (free <= 0) { toast(`${files.length} new in the Images folder, but the set is full`); return; }
+    const taking = files.slice(0, free), added = [], done = [];
+    for (const file of taking) {
+      try {
+        const media = await addMediaFile(file, project.id);
+        added.push(newItem(media.id, media.kind, media.duration));
+        done.push(file);
+      } catch (err) { console.error(err); done.push(file); }
+    }
+    await markSeen(project, done);
+    if (!added.length || project !== state.project) return;
+    items().push(...added);
+    changed("project");
+    commit();
+    toast(`Added ${added.length} from the Images folder${files.length > taking.length ? ` (${files.length - taking.length} didn't fit)` : ""}`);
+  } finally { picking = false; }
 }
 
 export function duplicateSelected() {
@@ -271,6 +302,7 @@ export async function addLayerFiles(fileList) {
   state.layerId = added[added.length - 1].id;
   changed("project");
   commit();
+  copyIntoImages(state.project, added.map((l) => l.mediaId));
   toast(added.length === 1 ? "Added a photo to this slide" : `Added ${added.length} photos to this slide`, undoAction);
 }
 
