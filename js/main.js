@@ -16,7 +16,7 @@ import { newProject, slides as slideList, firstSlideOf, allLists, slideCount } f
 import { saveProject, loadProject } from './store.js';
 import { loadPicture, warmHeicReader } from './media.js';
 import { FONTS } from './render.js';
-import { addFiles, duplicateSelected, removeSelected, resetSelected, makePanorama, setSpan, panoMost, copyLook, pasteLook, setStage, setRatio, addLayerFiles, duplicateLayer, duplicatePicked, pickUpFromFolder } from './actions.js';
+import { addFiles, duplicateSelected, removeSelected, resetSelected, makePanorama, setSpan, panoMost, copySlides, pasteSlides, setStage, setRatio, addLayerFiles, duplicateLayer, duplicatePicked, pickUpFromFolder } from './actions.js';
 import { loadMyFilters } from './filters.js';
 import { initInstall } from './install.js';
 import { STAGES, SHAPES, PLATFORMS, fitFor } from './project.js';
@@ -294,8 +294,8 @@ function wireKeys() {
     const key = e.key.toLowerCase();
     if (cmd && key === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if (cmd && key === "y") { e.preventDefault(); redo(); return; }
-    if (cmd && key === "c") { e.preventDefault(); copyLook(); return; }
-    if (cmd && key === "v") { e.preventDefault(); pasteLook(); return; }
+    if (cmd && key === "c") { e.preventDefault(); copySlides(); return; }
+    if (cmd && key === "v") { e.preventDefault(); pasteSlides(); return; }
     if (cmd && key === "a") { e.preventDefault(); selectAll(); return; }
     // ⌘D: a picked photo (on the canvas or in Layers) is copied onto the slide; else the selected slides
     if (cmd && key === "d") { e.preventDefault(); duplicatePicked(); return; }

@@ -225,22 +225,34 @@ export function splitPanorama() {
   toast(`Split into ${N} slides`, undoAction);
 }
 
-// ---- Copy / paste a look (⌘C / ⌘V)
+// ---- Copy / paste slides (⌘C / ⌘V; Tom, 2026-12-03: the whole slide, its photos included; settings alone are the
+// strip's right-click Copy / Paste settings). Pasted after the current slide, as new slides (any project in this tab).
 
-let copiedLook = null;
-export function copyLook() {
-  const item = currentLayer();
-  if (!item) return;
-  copiedLook = clone(item.look);
-  toast("Look copied: ⌘V puts it on the selected slides");
-}
-export function pasteLook() {
-  if (!copiedLook) { toast("Copy a slide's look first (⌘C)"); return; }
+let copiedSlides = null;
+export function copySlides() {
   const chosen = selectedItems();
-  chosen.forEach((item) => { item.look = clone(copiedLook); });
+  if (!chosen.length) return;
+  copiedSlides = clone(chosen);
+}
+export function pasteSlides() {
+  if (!copiedSlides) return;
+  const needed = copiedSlides.reduce((n, i) => n + i.span, 0);
+  if (needed > room()) { toast(`No room: the set can hold ${MAX()} slides.`); return; }
+  const list = items();
+  const at = state.current ? list.findIndex((i) => i.id === state.current) + 1 : list.length;
+  const copies = copiedSlides.map((item) => {
+    const copy = clone(item);
+    copy.id = newId("s");
+    (copy.texts || []).forEach((t) => { t.id = newId("t"); });
+    (copy.layers || []).forEach((l) => { l.id = newId("l"); });
+    return copy;
+  });
+  list.splice(at, 0, ...copies);
+  state.selected = new Set(copies.map((c) => c.id));
+  state.current = copies[0].id;
+  state.photoPicked = false; state.textId = null; state.layerId = null;
   changed("project");
   commit();
-  toast(chosen.length === 1 ? "Look pasted" : `Look pasted on ${chosen.length} slides`, undoAction);
 }
 
 

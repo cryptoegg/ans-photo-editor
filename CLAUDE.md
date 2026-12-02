@@ -142,7 +142,8 @@ zip export). Styles: `styles.css`. Run with any static server from this folder, 
     another → Paste settings (on every picked slide when it's one of them; `copySettings` / `pasteSettings` in actions.js).
     All of the slide's settings except what's painted onto its own photo (Remove / Clone touch-ups, the cut-out and
     Eraser, painted masks and effect brushes): look, crop, background, frame style, Gradient / Round masks, and the
-    captions, shapes and GIFs (copies, in place of the slide's own). The photos stay. ⌘C / ⌘V still copy just the look.
+    captions, shapes and GIFs (copies, in place of the slide's own). The photos stay. **⌘C / ⌘V** (Tom, 2026-12-03) copy and paste whole slides, photos included (`copySlides` /
+    `pasteSlides`: the picked slides, pasted as new ones after the current slide; the old copy-a-look is gone).
   - **Expand** (Tom, 2026-11-26: the free one for now, a better paid one later): Tools → "Expand to fill the slide", under
     Remove background (`expandRow` in panel.js, `js/expand.js`). The part of the slide the photo leaves empty (after Fit,
     zooming out or turning) is filled by the Remove brush's AI fill (LaMa, in the browser, no cost) at 512 × 512 and
@@ -310,6 +311,6 @@ zip export). Styles: `styles.css`. Run with any static server from this folder, 
 
 ## Keys
 
-← → slides (or the phone); after clicking a filter tile, ← → ↑ ↓ flick through the filters (`flickFilter` in panel.js; tiles already made are drawn at once, `presetSwatchKept`) until a click elsewhere · ⇧-click / ⌘-click select · ⌘A all · ⌘C / ⌘V copy / paste a look ·
+← → slides (or the phone); after clicking a filter tile, ← → ↑ ↓ flick through the filters (`flickFilter` in panel.js; tiles already made are drawn at once, `presetSwatchKept`) until a click elsewhere · ⇧-click / ⌘-click select · ⌘A all · ⌘C / ⌘V copy / paste whole slides (right-click a slide: Copy / Paste settings) ·
 ⌘D duplicate (the picked photo, else the slides) · hold \ before / after · ⌘Z / ⇧⌘Z · [ ] brush size · Shift [ ] hardness · right-click (brush in hand) brush panel · Alt-click Clone's source · Esc puts the brush down · Delete removes the picked text · ⌘-scroll
 zooms the view.
