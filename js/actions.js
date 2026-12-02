@@ -244,6 +244,41 @@ export function pasteLook() {
 }
 
 
+// Copy / Paste settings (Tom, 2026-12-03: right-click a slide in the strip): all of a slide's settings except what's
+// painted onto its own photo (Remove / Clone touch-ups, the background cut-out and the Eraser, painted masks and effect
+// brushes): the look (filter, Light, Colour, Skin, effects), the crop, the background, the frame style, the Gradient /
+// Round masks, and the captions, shapes and GIFs (copies, in place of the slide's own). The slide's photos stay its own.
+// Pasted on the right-clicked slide, or on every picked slide when it's one of them.
+let copiedSettings = null;
+export const hasCopiedSettings = () => !!copiedSettings;
+const MOVABLE_MASKS = ["linear", "radial"];
+export function copySettings(item) {
+  if (!item) return;
+  copiedSettings = clone({ look: item.look, crop: item.crop, background: item.background, style: item.style,
+    masks: (item.masks || []).filter((m) => MOVABLE_MASKS.includes(m.kind)), texts: item.texts || [] });
+}
+export function pasteSettings(onto) {
+  if (!copiedSettings || !onto) return;
+  const chosen = state.selected.has(onto.id) ? selectedItems() : [onto];
+  const c = copiedSettings;
+  chosen.forEach((item) => {
+    item.look = clone(c.look);
+    if (!isVideo(item) && item.span === 1) { item.crop = clone(c.crop); delete item.crop.trim; }
+    item.background = c.background;
+    item.style = { ...(item.style || {}), ...clone(c.style) };
+    item.masks = [...(item.masks || []).filter((m) => !MOVABLE_MASKS.includes(m.kind)), ...c.masks.map((m) => ({ ...clone(m), id: newId("k") }))];
+    const groups = new Map();
+    item.texts = c.texts.map((t) => {
+      const copy = { ...clone(t), id: newId("t") };
+      if (t.group) { if (!groups.has(t.group)) groups.set(t.group, newId("g")); copy.group = groups.get(t.group); }
+      return copy;
+    });
+  });
+  state.textId = null; state.maskId = null;
+  changed("project");
+  commit();
+}
+
 // ---- The app the set is shown as, and the set's shape
 
 // Instagram | TikTok | YouTube: only how the set is shown (Phone view); there's one set to edit

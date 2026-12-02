@@ -5,7 +5,8 @@ import { state, select, onChange, items } from '../state.js';
 import { slideCount, firstSlideOf, isEdited, activeSet, aspectOf, isVideo } from '../project.js';
 import { drawItem } from '../render.js';
 import { getPicture, loadPicture, stillsMade } from '../media.js';
-import { moveItems, addFiles } from '../actions.js';
+import { moveItems, addFiles, copySettings, pasteSettings, hasCopiedSettings } from '../actions.js';
+import { showMenu } from './menu.js';
 
 const HEIGHT = 88;
 const thumbs = new Map(); // item id -> { key, canvas }
@@ -80,6 +81,14 @@ function build() {
     if (isVideo(item)) el.append(Object.assign(document.createElement("span"), { className: "vid", textContent: clock(item.trim.end - item.trim.start) }));
     // (a slide clicked here: nothing on the canvas stays picked, so ⌘D / Duplicate / Delete act on the slides: Tom, 2026-11-26)
     el.addEventListener("click", (e) => { state.photoPicked = false; state.textId = null; state.layerId = null; select(item.id, e.shiftKey ? "range" : e.metaKey || e.ctrlKey ? "toggle" : "one"); });
+    // Right-click: Copy settings / Paste settings (Tom, 2026-12-03)
+    el.addEventListener("contextmenu", (e) => {
+      const many = state.selected.has(item.id) && state.selected.size > 1;
+      showMenu(e, [
+        { label: "Copy settings", action: () => copySettings(item) },
+        ...(hasCopiedSettings() ? [{ label: many ? `Paste settings on ${state.selected.size} slides` : "Paste settings", action: () => pasteSettings(item) }] : [])
+      ]);
+    });
     el.addEventListener("dragstart", (e) => {
       dragIds = state.selected.has(item.id) ? set.items.filter((i) => state.selected.has(i.id)).map((i) => i.id) : [item.id];
       e.dataTransfer.effectAllowed = "move";

@@ -138,6 +138,11 @@ zip export). Styles: `styles.css`. Run with any static server from this folder, 
   - **Duplicate** (Tom, 2026-11-26): ⌘D and the Duplicate button copy what's picked on the canvas (a photo, caption,
     shape or GIF: `duplicatePicked` in actions.js), else the picked slides (a click on a slide in the strip drops the canvas pick, so ⌘D there copies the whole slide). **Option-drag** (as a clip in a DAW) drags a
     copy away and leaves the original (stage.js `down`: a quiet copy, one step with the drag; Option-click alone, none).
+  - **Copy / Paste settings** (Tom, 2026-12-03): right-click a slide in the strip → Copy settings, then right-click
+    another → Paste settings (on every picked slide when it's one of them; `copySettings` / `pasteSettings` in actions.js).
+    All of the slide's settings except what's painted onto its own photo (Remove / Clone touch-ups, the cut-out and
+    Eraser, painted masks and effect brushes): look, crop, background, frame style, Gradient / Round masks, and the
+    captions, shapes and GIFs (copies, in place of the slide's own). The photos stay. ⌘C / ⌘V still copy just the look.
   - **Expand** (Tom, 2026-11-26: the free one for now, a better paid one later): Tools → "Expand to fill the slide", under
     Remove background (`expandRow` in panel.js, `js/expand.js`). The part of the slide the photo leaves empty (after Fit,
     zooming out or turning) is filled by the Remove brush's AI fill (LaMa, in the browser, no cost) at 512 × 512 and
