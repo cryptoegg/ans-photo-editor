@@ -1165,3 +1165,6 @@ body.strip-folded .tool-row .strip-fold::before { top: 9px; }
 .saved-in .find-it strong { color: var(--text); font-weight: 600; }
 .saved-in .find-it p { margin: 4px 0 0; }
 .settings .saved-in { padding: 6px 0 0; }
+/* (Tom, 2026-12-03: the background dot and its pipette were squashed into one box) the pipette beside the dot, a control of its own */
+.tool-row .cb-bg + .dropper { width: var(--ctl-h); height: var(--ctl-h); margin-left: 0; border-color: transparent; }
+.tool-row .cb-bg + .dropper:hover { border-color: var(--ctl-line); background: transparent; }

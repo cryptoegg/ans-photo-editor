@@ -20,7 +20,9 @@ function addTo(input) {
       input.dispatchEvent(new Event("change", { bubbles: true }));
     } catch (err) { /* Esc: nothing picked */ }
   };
-  input.after(b);
+  // (a colour box drawn as an icon, like the tools row's background dot: the pipette goes beside it, not inside)
+  const box = input.closest(".cb-bg");
+  (box || input).after(b);
 }
 
 export function initDropper() {

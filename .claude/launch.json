@@ -22,6 +22,16 @@
         "../ans-website/site"
       ],
       "port": 8766
+    },
+    {
+      "name": "ans-photo-editor-spare",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8775"
+      ],
+      "port": 8775
     }
   ]
 }
